@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ділянки на правому березі: 21 варіант</title>
+<meta name="claude:search" content="Порівняння 21 земельної ділянки (серед них шість біля маленьких річок і струмків) на правому березі Дніпра в Київській і Черкаській областях. Для кожної — фото з оголошення, супутниковий знімок, мапа околиць, ціна, площа, частка під забудову, доїзд із Києва та відстані до ризикових об'єктів. Є оглядова мапа з номерами, сортування й фільтри. Ділянки можна розкласти по п'яти кошиках від «ідеальні» до «мінус» і прибрати зайві з можливих.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Ідея макета: робочий інструмент у дусі топографічної мапи. Ліворуч закріплена оглядова мапа
+   з номерами ділянок, праворуч стрічка карток: фото стрічкою, під ними супутник і околиці. */
+:root{
+  --paper:#e8eef0; --surface:#fbfcfc; --sunk:#dde5e8; --ink:#15212b; --ink-2:#4f606d; --line:#c3cfd5;
+  --river:#1b6a99; --river-ink:#ffffff; --contour:#8b5e34;
+  --ok:#22693f; --ok-bg:#d9eee1; --warn:#7d5200; --warn-bg:#f5e6c0; --bad:#9d2f27; --bad-bg:#f6dad6; --mute-bg:#e1e8eb;
+  --map-dim:none;
+  --font-display:"Unbounded","Golos Text",system-ui,sans-serif;
+  --font-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f161b; --surface:#18222a; --sunk:#121b21; --ink:#e4ecf0; --ink-2:#9db0bc; --line:#2b3a45;
+    --river:#62b4e2; --river-ink:#06202f; --contour:#cf9f6c;
+    --ok:#74d39b; --ok-bg:#16382a; --warn:#e9c063; --warn-bg:#3b2f10; --bad:#f29088; --bad-bg:#44201c; --mute-bg:#22303a;
+    --map-dim:brightness(.86);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f161b; --surface:#18222a; --sunk:#121b21; --ink:#e4ecf0; --ink-2:#9db0bc; --line:#2b3a45;
+  --river:#62b4e2; --river-ink:#06202f; --contour:#cf9f6c;
+  --ok:#74d39b; --ok-bg:#16382a; --warn:#e9c063; --warn-bg:#3b2f10; --bad:#f29088; --bad-bg:#44201c; --mute-bg:#22303a;
+  --map-dim:brightness(.86);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--font-body)}
+button{font:inherit;color:inherit}
+.wrap{max-width:1520px;margin:0 auto;padding:22px clamp(12px,2.4vw,28px) 56px}
+
+.top{margin-bottom:18px}
+.eyebrow{margin:0 0 6px;font:500 12px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--contour)}
+h1{margin:0;font:700 clamp(20px,2.6vw,28px)/1.2 var(--font-display);letter-spacing:-.01em;text-wrap:balance}
+.top .sub{margin:8px 0 0;max-width:78ch;color:var(--ink-2)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:16px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font-size:13px;color:var(--ink-2);margin-right:2px}
+.pill{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;line-height:1.2;cursor:pointer}
+.pill:hover{border-color:var(--river)}
+.pill[aria-pressed="true"]{background:var(--river);border-color:var(--river);color:var(--river-ink);font-weight:500}
+.count{font:500 13px var(--font-mono);color:var(--ink-2)}
+:focus-visible{outline:2px solid var(--river);outline-offset:2px}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.mapcol{min-width:0;--map-h:min(70vh,640px)}
+@media (min-width:1080px){
+  .layout{grid-template-columns:minmax(340px,38%) minmax(0,1fr);align-items:start}
+  .mapcol{position:sticky;top:12px;--map-h:min(calc(100vh - 150px),780px)}
+}
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.map-scroll{overflow:auto;max-height:var(--map-h);background:var(--sunk);cursor:grab;overscroll-behavior:contain}
+.map-scroll.dragging{cursor:grabbing}
+.map-inner{position:relative;margin:0 auto;overflow:hidden;width:100%}
+.map-inner img{display:block;width:100%;height:auto;filter:var(--map-dim);user-select:none}
+.mk{position:absolute;z-index:3;transform:translate(-50%,-50%);min-width:25px;height:25px;padding:0 5px;border-radius:13px;border:2px solid #fff;background:#0d4d75;color:#fff;font:700 11px/1 var(--font-display);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.5);transition:transform .15s,background .15s}
+.mk.gone{background:#5f6b73;opacity:.6}
+.mk:hover,.mk.hot,.mk.act{background:#c2410c;z-index:5;transform:translate(-50%,-50%) scale(1.22)}
+.mk.off{opacity:.3}
+.mk.pulse{animation:pulse 1.1s ease-out 2}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(194,65,12,.75)}100%{box-shadow:0 0 0 22px rgba(194,65,12,0)}}
+.rk{position:absolute;z-index:2;transform:translate(-8px,-8px);display:flex;align-items:center;gap:6px;pointer-events:none}
+.rk.left{transform:translate(calc(-100% + 8px),-8px);flex-direction:row-reverse}
+.rk i{flex:none;width:12px;height:12px;transform:rotate(45deg);background:#a3322a;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.rk span{font:600 10.5px/1.25 var(--font-body);color:#6d1a14;background:rgba(255,255,255,.9);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.mapbox.norisk .rk{display:none}
+.map-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+.sq{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font:500 18px/1 var(--font-body);cursor:pointer}
+.sq:disabled{opacity:.4;cursor:default}
+.map-tools .attr{margin-left:auto;font-size:11.5px;color:var(--ink-2)}
+.legend{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:13.5px}
+.legend summary{cursor:pointer;font-weight:600}
+.legend ul{margin:8px 0 2px;padding-left:18px}
+.legend li{margin:4px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:baseline;margin-right:2px}
+
+.cards{display:grid;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0;scroll-margin-top:12px;transition:box-shadow .3s}
+.card.flash{box-shadow:0 0 0 3px var(--river)}
+.card-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.num{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--river);color:var(--river-ink);font:700 17px/1 var(--font-display)}
+h2{margin:0;font:600 20px/1.2 var(--font-body)}
+.card-h .sub{margin:2px 0 0;font-size:13px;color:var(--ink-2)}
+.price{text-align:right}
+.price b{display:block;font:700 19px/1.15 var(--font-display);white-space:nowrap}
+.price span{font-size:13px;color:var(--ink-2);white-space:nowrap}
+@media (max-width:520px){
+  .card-h{grid-template-columns:auto minmax(0,1fr)}
+  .price{grid-column:1/-1;text-align:left;display:flex;gap:10px;align-items:baseline}
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;padding:0;list-style:none}
+.chip{font-size:13px;font-weight:500;line-height:1.3;padding:3px 10px;border-radius:999px;background:var(--mute-bg)}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.lead{margin:0 0 12px;font-size:15.5px}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 20px;align-items:center;margin:12px 0 0;padding:10px 14px;background:var(--sunk);border-radius:8px}
+.tot{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tot b{font:700 30px/1 var(--font-display)}
+.tot span{font-size:12.5px;line-height:1.3;color:var(--ink-2)}
+.tot em{font-style:normal;font-weight:600;color:var(--ink)}
+.crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:8px 10px;margin:0;padding:0;list-style:none}
+.crit li{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 6px;font-size:11.5px;color:var(--ink-2);cursor:default}
+.crit .cv{font:500 12px/1 var(--font-mono);color:var(--ink)}
+.crit .bar{grid-column:1/-1;height:6px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--river) 22%,transparent)}
+.crit .bar i{display:block;height:100%;border-radius:3px;background:var(--river)}
+@media (max-width:520px){.score{grid-template-columns:minmax(0,1fr)}}
+.weights{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px}
+.weights summary{cursor:pointer;font-weight:600;font-size:14px}
+.weights p{margin:8px 0 12px;max-width:86ch;font-size:13.5px;color:var(--ink-2)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 24px}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;font-size:14px}
+.wrow b{font-weight:600}
+.wrow output{font:500 12.5px var(--font-mono);color:var(--ink-2)}
+.wrow input{grid-column:1/-1;width:100%;margin:3px 0;accent-color:var(--river)}
+.wrow small{grid-column:1/-1;font-size:12px;line-height:1.35;color:var(--ink-2)}
+.weights .btn{margin-top:12px}
+
+/* ---------- ваш розбір: кошики ---------- */
+[data-tier="ideal"]{--tc:var(--ok);--tb:var(--ok-bg)}
+[data-tier="good"]{--tc:var(--river);--tb:color-mix(in srgb,var(--river) 18%,var(--surface))}
+[data-tier="ok"]{--tc:var(--ink-2);--tb:var(--mute-bg)}
+[data-tier="meh"]{--tc:var(--warn);--tb:var(--warn-bg)}
+[data-tier="minus"]{--tc:var(--bad);--tb:var(--bad-bg)}
+[data-tier=""]{--tc:var(--line);--tb:var(--mute-bg)}
+.board{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px}
+.board summary{cursor:pointer;font-weight:600;font-size:14px}
+.board .hint{margin:8px 0 10px;max-width:110ch;font-size:13.5px;color:var(--ink-2)}
+.zones{display:grid;gap:6px}
+.bucket{display:grid;grid-template-columns:126px minmax(0,1fr);gap:10px;align-items:start;padding:6px 8px 6px 10px;border-radius:8px;background:var(--sunk);border:1px dashed transparent;border-left:4px solid var(--tc)}
+.bucket.over{border-color:var(--tc);background:var(--tb)}
+.bucket h2{margin:0;padding-top:8px;font:600 14px/1.2 var(--font-body)}
+.bucket h2 small{display:block;margin-top:3px;font:500 12px var(--font-mono);color:var(--ink-2)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;align-items:center;min-width:0}
+.tiles:empty::after{content:"перетягніть сюди";padding-left:2px;font-size:12.5px;color:var(--ink-2)}
+.tile{display:grid;grid-template-columns:40px minmax(0,auto);gap:8px;align-items:center;max-width:100%;padding:4px 10px 4px 4px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;-webkit-user-select:none}
+.tile:hover{border-color:var(--river)}
+.tile.drag{opacity:.35}
+.tile.ghost{position:fixed;left:0;top:0;z-index:60;margin:0;pointer-events:none;border-color:var(--river);box-shadow:0 8px 24px rgba(0,0,0,.4);will-change:transform}
+.tdrag,.tdrag *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+.tile img{display:block;width:40px;height:40px;border-radius:5px;object-fit:cover;background:var(--sunk)}
+.tile div{min-width:0}
+.tile b{display:block;font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{display:block;font:500 11.5px/1.3 var(--font-mono);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.board textarea{display:block;width:100%;min-height:150px;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);color:var(--ink);font:13px/1.5 var(--font-mono)}
+.board textarea[hidden]{display:none}
+@media (max-width:620px){
+  .bucket{grid-template-columns:minmax(0,1fr);gap:4px}
+  .bucket h2{padding-top:0}
+  .bucket h2 small{display:inline;margin-left:8px}
+}
+.rate{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}
+.rate>span{margin-right:2px;font-size:13px;color:var(--ink-2)}
+.tb{padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;line-height:1.2;cursor:pointer}
+.tb:hover{border-color:var(--tc)}
+.tb[aria-pressed="true"]{background:var(--tb);border-color:var(--tc);color:var(--tc);font-weight:600}
+.card.gone{padding-top:10px;padding-bottom:12px}
+.card.gone>:not(.card-h):not(.rate){display:none}
+.card.gone .card-h{opacity:.6}
+.card.gone .num{background:var(--ink-2)}
+.card.gone .rate{margin-top:8px}
+.gone-h{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--ink-2)}
+.toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%);display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.toast[hidden]{display:none}
+.toast button{flex:none;padding:6px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:600;cursor:pointer}
+
+.gal{position:relative;--h:clamp(210px,34vw,330px)}
+.strip{position:relative;display:flex;gap:6px;height:var(--h);min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:thin;border-radius:8px}
+.ph{flex:none;height:var(--h);padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--sunk);scroll-snap-align:start;cursor:zoom-in}
+.ph img{display:block;height:var(--h);width:auto}
+.gnav{position:absolute;top:calc(var(--h)/2 - 19px);width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font:500 20px/1 var(--font-body);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.gnav.prev{left:8px}.gnav.next{right:8px}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.mapt{position:relative;display:block;width:100%;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--sunk);cursor:zoom-in}
+.mapt img{display:block;width:100%;height:auto}
+.mapt.ctx img{filter:var(--map-dim)}
+.mapt .cap{position:absolute;left:6px;bottom:6px;font-size:11.5px;line-height:1.3;background:rgba(10,20,28,.76);color:#fff;padding:2px 7px;border-radius:4px}
+.ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;pointer-events:none;--rc:#ffd43b}
+.ring.ctx{--rc:#c92a2a}
+.ring.pin{width:22px;border:3px solid var(--rc);box-shadow:0 0 0 1.5px rgba(0,0,0,.65),inset 0 0 0 1.5px rgba(0,0,0,.65)}
+.ring.zone{border:2.5px dashed var(--rc);box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.45)}
+.credit{margin:5px 0 0;font-size:11.5px;color:var(--ink-2)}
+
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;margin:12px 0 0;font-size:14px}
+.facts dt{color:var(--ink-2)}
+.facts dd{margin:0}
+@media (max-width:520px){.facts{grid-template-columns:minmax(0,1fr);gap:0}.facts dt{margin-top:7px;font-size:12.5px}}
+.mono{font:500 13px var(--font-mono)}
+.weak{margin:12px 0 0;padding:8px 12px;border-left:3px solid var(--contour);background:var(--sunk);border-radius:0 6px 6px 0;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-block;padding:8px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px/1.2 var(--font-body);text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--river)}
+.btn.primary{background:var(--river);border-color:var(--river);color:var(--river-ink)}
+.empty{padding:26px;text-align:center;color:var(--ink-2);background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
+.foot{margin-top:22px;font-size:13px;color:var(--ink-2);max-width:90ch}
+
+.lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(6,10,14,.94)}
+.lb[hidden]{display:none}
+.lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.lb-frame{position:relative;line-height:0}
+.lb-frame img{display:block;border-radius:4px;background:#111}
+.lb figcaption{color:#dfe7ec;font-size:13.5px;text-align:center;padding:0 12px;max-width:96vw}
+.lb button{position:fixed;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,28,34,.85);color:#fff;font:400 24px/1 var(--font-body);cursor:pointer}
+.lb-x{top:12px;right:12px}
+.lb-prev{left:10px;top:calc(50% - 22px)}
+.lb-next{right:10px;top:calc(50% - 22px)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Правий берег Дніпра · Київщина й Черкащина</p>
+    <h1>21 ділянка: фото, супутник і мапа в одному місці</h1>
+    <p class="sub">Усі вище зони затоплення на випадок руйнування Канівської ГЕС. Порядок карток — за сукупною ідеальністю: сім оцінок, складених із вагами під ваші пріоритети. Натисніть на фото чи мапу, щоб відкрити більшим. Свою оцінку ставте кнопками в картці або перетягуванням у блоці «Ваш розбір».</p>
+    <div class="controls">
+      <div class="grp" role="group" aria-label="Сортування">
+        <span>Порядок:</span>
+        <button type="button" class="pill" data-sort="ideal" aria-pressed="true">ідеальність</button>
+        <button type="button" class="pill" data-sort="mine" aria-pressed="false">ваші оцінки</button>
+        <button type="button" class="pill" data-sort="price" aria-pressed="false">дешевші</button>
+        <button type="button" class="pill" data-sort="drive" aria-pressed="false">ближче до Києва</button>
+        <button type="button" class="pill" data-sort="area" aria-pressed="false">більші</button>
+        <button type="button" class="pill" data-sort="risk" aria-pressed="false">далі від ризику</button>
+      </div>
+      <div class="grp" role="group" aria-label="Фільтри">
+        <span>Лишити:</span>
+        <button type="button" class="pill" data-f="cad" aria-pressed="false">забудова в кадастрі</button>
+        <button type="button" class="pill" data-f="near" aria-pressed="false">до ~1,5 год від Києва</button>
+        <button type="button" class="pill" data-f="water" aria-pressed="false">вихід до води</button>
+      </div>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <details class="board" id="board" open>
+      <summary>Ваш розбір — розкладіть ділянки по кошиках</summary>
+      <p class="hint">Перетягніть плитку в потрібний рядок або натисніть оцінку в картці ділянки. «Мінус» прибирає ділянку з можливих: її картка згортається й переходить у кінець списку, а позначка на мапі сіріє. Натисніть на плитку, щоб перейти до картки. <span id="saveNote"></span></p>
+      <div class="zones" id="zones"></div>
+      <div class="board-acts"><button type="button" class="btn" id="copyPicks">Скопіювати розбір текстом</button></div>
+      <textarea id="picksTxt" readonly hidden aria-label="Ваш розбір текстом"></textarea>
+    </details>
+    <details class="weights">
+      <summary>Що для вас важливіше — змінити ваги ідеальності</summary>
+      <p>Ідеальність — це сім оцінок від 0 до 10, складених із вагами, у перерахунку на 100. Пересуньте повзунок — бали й порядок карток перерахуються. Оцінка краси — моя, за фото й супутником, тож різниця у 2–3 бали між ділянками нічого не вирішує.</p>
+      <div class="wgrid" id="wgrid"></div>
+      <button type="button" class="btn" id="wReset">Повернути початкові ваги</button>
+    </details>
+  </header>
+
+  <div class="layout">
+    <aside class="mapcol" aria-label="Оглядова мапа">
+      <div class="mapbox" id="mapbox">
+        <div class="map-scroll" id="mapScroll">
+          <div class="map-inner" id="mapInner">
+            <img src="img/overview.jpg" width="2185" height="2670" draggable="false" alt="Оглядова мапа від Києва до Корсуня-Шевченківського з номерами ділянок">
+          </div>
+        </div>
+        <div class="map-tools">
+          <button type="button" class="sq" id="zOut" aria-label="Зменшити мапу">−</button>
+          <button type="button" class="sq" id="zIn" aria-label="Збільшити мапу">+</button>
+          <button type="button" class="pill" id="riskT" aria-pressed="true">ризикові об'єкти</button>
+          <span class="attr">© OpenStreetMap contributors</span>
+        </div>
+      </div>
+      <details class="legend">
+        <summary>Як читати позначки</summary>
+        <ul>
+          <li><span class="dot" style="background:var(--ok)"></span> «кадастр» — частку під житлову забудову (02.01) видно у відкритій кадастровій базі.</li>
+          <li><span class="dot" style="background:var(--warn)"></span> жовта — зі слів продавця або з документів на фото; сіра — не перевірено, треба питати.</li>
+          <li>Ризик — лише відстань по прямій до центру найближчого з п'яти об'єктів на мапі: червона позначка до 6 км, жовта 6–15 км.</li>
+          <li>Ідеальність — сім оцінок від 0 до 10 (краса, вода, безпека, забудова й документи, доїзд, ціна, площа), складених із вагами; ваги змінюються над картками. Наведіть на шкалу в картці — побачите, звідки оцінка.</li>
+          <li>Ваша оцінка — п'ять кошиків: «ідеальні», «гарні», «норм», «неоч», «мінус». «Мінус» згортає картку, а номер на мапі стає сірим; щоб повернути ділянку, оберіть іншу оцінку або натисніть «мінус» ще раз.</li>
+          <li>Доїзд — автомобілем від центру Києва без заторів.</li>
+          <li>На супутнику суцільне коло — точка ділянки, пунктирне — місце відоме приблизно.</li>
+          <li>Затоплення пораховано за рельєфом (SRTM): офіційної мапи зон для Канівської ГЕС у відкритому доступі не знайшлося.</li>
+        </ul>
+      </details>
+    </aside>
+
+    <main class="cards" id="cards"><noscript><p class="empty">Картки будуються скриптом — увімкніть JavaScript.</p></noscript></main>
+  </div>
+
+  <p class="foot">№5 (Межиріч) прибрано раніше: ділянка нижче греблі й нижче 97 м. №15–20 додано 14 грудня з пошуку ділянок біля маленьких річок і струмків. Ціни, площі й фото — з оголошень OLX станом на 13–14 грудня 2026 року; частку під забудову звірено з kadastrova-karta.com там, де це позначено. Супутникові знімки — Esri World Imagery, мапи — © OpenStreetMap contributors.</p>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button type="button" id="toastU">Повернути</button></div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Перегляд зображення" hidden>
+  <button type="button" class="lb-x" id="lbX" aria-label="Закрити">×</button>
+  <button type="button" class="lb-prev" id="lbPrev" aria-label="Попереднє зображення">‹</button>
+  <figure>
+    <div class="lb-frame"><img id="lbImg" alt=""><span id="lbRing"></span></div>
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+  <button type="button" class="lb-next" id="lbNext" aria-label="Наступне зображення">›</button>
+</div>
+
+<script>
+(() => {
+"use strict";
+const OV = {z:11, x0:306053, y0:176625, w:2185, h:2670};
+const OLX = "https://www.olx.ua/d/uk/obyavlenie/";
+const CTX_M = 5950;
+const RISK = [
+  {name:"Канівська ГЕС", lat:49.76128, lon:31.47235, left:true},
+  {name:"Трипільська ТЕС", lat:50.13333, lon:30.75002},
+  {name:"аеродром Узин", lat:49.82439, lon:30.38364},
+  {name:"авіабаза Васильків", lat:50.23192, lon:30.30086},
+  {name:"арсенал А0543", lat:49.61918, lon:30.656277, left:true}
+];
+const L4 = [1100,825], P4 = [618,824], W16 = [1100,619];
+// Порядок на сторінці рахується з балів ідеальності (див. CRIT і S нижче).
+const P = [
+  {id:9, name:"Бурти", place:"біля Кагарлика, Київщина", price:20300, area:25, lat:49.84021, lon:30.92698, km:87, min:91,
+   build:"unk", bChip:"забудова: не перевірено", bTxt:"Не перевірено: в оголошенні немає кадастрового номера.",
+   water:true, wChip:"свій вихід до ставка", wTxt:"Власний вихід до ставка, поруч сосновий ліс.",
+   elev:"137–148 м — вище зони затоплення", has:"Будинок 90 м².",
+   pt:"центр села, точної адреси в оголошенні немає", zone:1400, satM:2958,
+   lead:"Будинок 90 м² на 25 сотках із власним виходом до ставка; поруч сосновий ліс.",
+   weak:"Земля не перевірена: частку під забудову й точне місце треба питати в продавця. Ціна на $300 вища за бюджет.",
+   url:"budinok-blya-ozera-stavka-v-s-burti-ID11m0Mm.html",
+   ph:[L4,P4,P4,P4,P4,P4,P4,P4]},
+  {id:7, name:"Ржищів", place:"вул. Б. Хмельницького, 209 · Київщина", price:8000, area:24, lat:49.93328, lon:31.04093, km:88, min:91,
+   build:"cad", bChip:"10,03 сот під забудову · кадастр", bTxt:"10,03 сот — 02.01, кадастр 3211300000:69:039:0057; ще 14 сот ОСГ.",
+   water:false, wChip:"струмок і ставок поруч", wTxt:"Струмок і ставок поруч, не на ділянці; до Дніпра 10 хв (з оголошення).",
+   elev:"128–129 м; вище греблі — Канівська ГЕС не затоплює", has:"Фундамент 6,5×5,5 м.",
+   pt:"за кадастром", zone:0, satM:738,
+   lead:"24 сотки на околиці Ржищева: 10,03 сот під забудову і 14 сот ОСГ, уже є фундамент 6,5×5,5 м.",
+   weak:"Під забудову 10,03 сот — рівно на межі вашого мінімуму. Води на самій ділянці немає.",
+   url:"prodatsya-uchastok-rzhischv-10-hv-do-dnpra-ID11s4jK.html",
+   ph:[L4,P4,[1100,495]]},
+  {id:1, name:"Івки", place:"біля Богуслава, Київщина", price:12000, area:75, lat:49.5206, lon:30.8723, km:124, min:133,
+   build:"seller", bChip:"25 сот під забудову · зі слів агенції", bTxt:"25 сот під забудову + 50 сот ОСГ — зі слів агенції; кадастрових номерів в оголошенні немає.",
+   water:true, wChip:"струмок на ділянці", wTxt:"Струмок на ділянці.",
+   elev:"154–163 м — вище зони затоплення", has:"Стара хата, кам'яний сарай.",
+   pt:"орієнтир: садиба-кандидат, місце не підтверджене", zone:300, satM:1489,
+   lead:"75 соток зі струмком біля Богуслава, зі старою хатою й кам'яним сараєм — найбільша ділянка у списку.",
+   weak:"Місце не підтверджене: точка на мапі — лише кандидат. Можливо, це той самий об'єкт, що й №4 (тоді він у Тептіївці). 2 год 13 хв від Києва.",
+   url:"75-sotok-z-strumkom-mstse-dlya-bznesu-chi-sadibi-12-000-ID11Ih5Y.html",
+   ph:[[1100,584],W16,W16,[1100,584],[1100,584]]},
+  {id:4, name:"Тептіївка", place:"пров. Лісний, 9 · біля Богуслава", price:12000, area:50.12, lat:49.5401, lon:30.9473, km:126, min:136,
+   build:"doc", bChip:"15,24 сот під забудову · витяг на фото", bTxt:"15,24 сот — 02.01, кадастр 3220687301:01:006:0030; ще 34,88 сот ОСГ (…:0029). Це з витягів на фото оголошення: у відкритій базі цих номерів немає, площі читаються на звороті аркушів і разом дають 0,5012 га з плану.",
+   water:false, wChip:"Рось за 250–300 м", wTxt:"До Росі 250–300 м, свого виходу немає; ліс поруч.",
+   elev:"142–146 м (Рось тут ≈113 м) — вище зони затоплення", has:"Газ; серед фото є поверховий план будинку.",
+   pt:"орієнтир ±50 м", zone:100, satM:744,
+   lead:"50 соток у пров. Лісному: 15,24 сот під забудову і 34,88 сот ОСГ, газ, ліс поруч, до Росі 250–300 м.",
+   weak:"Документи видно лише на фото з оголошення — у відкритій кадастровій базі цих номерів немає. Свого виходу до води немає. 2 год 16 хв від Києва.",
+   url:"prodazh-zemelno-dlyanki-v-s-teptvka-obuhvskogo-r-nu-kivsko-obl-ID10GNOK.html",
+   ph:[[585,825],[613,659],[1020,669],[1020,639],[504,824]]},
+  {id:10, name:"Сущани", place:"вул. Трохименка, 2 · Київщина", price:12500, area:48, lat:49.92372, lon:30.5623, km:72, min:72,
+   build:"cad", bChip:"24,99 сот під забудову · кадастр", bTxt:"24,99 сот — 02.01, кадастр 3222288201:01:301:0013; ще 23,31 сот ОСГ (…:0012).",
+   water:true, wChip:"свій вихід до води", wTxt:"Власний вихід до води.",
+   elev:"175–178 м — вище зони затоплення", has:"",
+   pt:"за кадастром", zone:0, satM:738,
+   lead:"48 соток двома ділянками з власним виходом до води: 24,99 сот під забудову і 23,31 сот ОСГ.",
+   weak:"Аеродром Узин за 17 км (до центру міста — 15 км).",
+   url:"zemelna-dlyanka-blya-rchki-vlasniy-vihd-ID10Sf2R.html",
+   ph:[P4,P4,[459,824],[463,824],[466,824],[704,381],[720,669],[415,823]]},
+  {id:3, name:"Киданівка", place:"вул. Аштемівка, 16 · біля Богуслава", price:7000, area:40, lat:49.44327, lon:30.9527, km:135, min:151,
+   build:"doc", bChip:"17,07 сот під забудову · кадастр, імовірно", bTxt:"17,07 сот — 02.01, кадастр 3220682701:01:007:0018 (вул. Аштемівка, 16). Ділянку зіставлено з точкою продавця — номер варто підтвердити.",
+   water:false, wChip:"ставок через дорогу", wTxt:"Великий ставок через дорогу, свого берега немає.",
+   elev:"137–141 м — вище зони затоплення", has:"Будинок 72 м².",
+   pt:"точка продавця, потрапляє в ділянку Аштемівка, 16", zone:0, satM:745,
+   lead:"Будинок 72 м² на 40 сотках, великий ставок через дорогу.",
+   weak:"2,5 год від Києва. З 40 сот у кадастрі знайшлося лише 17,07 — що з рештою, треба питати.",
+   url:"prodatsya-budinok-v-s-kidanvka-kivska-oblast-ID11K3dt.html",
+   ph:[P4,P4,P4,P4,P4,P4,P4]},
+  {id:14, name:"Кулибаба", place:"біля Василькова, Київщина", price:20000, area:45, lat:50.12191, lon:30.33485, km:46, min:54,
+   build:"unk", bChip:"забудова: не перевірено", bTxt:"Не перевірено: кадастрового номера в оголошенні немає.",
+   water:false, wChip:"озеро за ~100 м", wTxt:"Озеро за ~100 м від точки продавця, ліс одразу за ділянкою.",
+   elev:"149 м — вище зони затоплення", has:"Стара хата.",
+   pt:"координати продавця з тексту оголошення", zone:0, satM:735,
+   lead:"45 соток біля озера й лісу зі старою хатою; найближче до Києва — 54 хв.",
+   weak:"Авіабаза Васильків за 12,5 км. Папери не перевірені; ціна на межі бюджету.",
+   url:"prodatsya-unkalna-dlyanka-45-sotok-blya-ozera-ta-lsu-IDYqdGm.html",
+   ph:[W16,W16,W16,W16,W16,W16,W16,W16]},
+  {id:12, name:"Щербанівка", place:"біля Обухова, Київщина", price:14000, area:32.2, lat:50.0918, lon:30.734, km:57, min:60,
+   build:"seller", bChip:"25 сот під забудову · зі слів продавця", bTxt:"25 сот під забудову (3223189301:01:014:0036) + 7,2 сот (…:0035) — зі слів продавця; цих номерів у відкритій базі немає.",
+   water:true, wChip:"город до річки", wTxt:"Город спускається до річки Красної.",
+   elev:"≈103 м; вище греблі — Канівська ГЕС не затоплює (Київську ГЕС не рахувала)", has:"Стара хата.",
+   pt:"орієнтир ±150 м (кадастровий квартал)", zone:300, satM:1471,
+   lead:"32 сотки зі старою хатою, город спускається до річки Красної; година від Києва.",
+   weak:"Трипільська ТЕС за 4,8 км. Номери ділянок не підтверджені базою, точка — з похибкою ±150 м.",
+   url:"dlyanka-pd-zabudovu-kivska-oblast-ID118Pzq.html",
+   ph:[[1020,765],[1020,765],[1020,765]]},
+  {id:13, name:"Степок", place:"біля Обухова, Київщина", price:9000, approx:true, area:30, lat:50.0422, lon:30.5187, km:61, min:64,
+   build:"unk", bChip:"забудова: лише з типу оголошення", bTxt:"Не перевірено: «під забудову» — лише з типу оголошення, кадастрового номера немає.",
+   water:true, wChip:"струмок у кінці ділянки", wTxt:"Струмок у кінці ділянки, за ним ліс.",
+   elev:"164–178 м — вище зони затоплення", has:"Світло й газ по вулиці.",
+   pt:"за контуром зі схем продавця, ±30 м", zone:60, satM:736,
+   lead:"30 соток вузькою смугою від вулиці до струмка й лісу; світло й газ по вулиці, $300 за сотку.",
+   weak:"Призначення землі не підтверджене документами. $9 000 — це 30 сот × $300 з оголошення, суму треба уточнити.",
+   url:"zemelna-dlyanka-kivska-oblast-ID10AlUl.html",
+   ph:[[1100,555],[1100,700],[1100,542]]},
+  {id:8, name:"Корсунь-Шевченківський", place:"вул. Чубинського, 107 · Черкащина", price:6000, area:32, lat:49.438, lon:31.2503, km:144, min:150,
+   build:"unk", bChip:"≈10 сот під забудову · припущення", bTxt:"≈10 сот під забудову — припущення за сусідніми №109 і №111 (по ~10 сот 02.01); самого №107 у відкритій базі немає.",
+   water:true, wChip:"межує з прибережною смугою", wTxt:"Ділянка межує з прибережною смугою.",
+   elev:"112–148 м (Рось тут ≈100–104 м) — вище зони затоплення", has:"Літня кухня 30 м² під капремонт, гараж, погріб, криниця 19 м, електрика.",
+   pt:"орієнтир ±30 м (між сусідніми номерами в кадастрі)", zone:60, satM:746,
+   lead:"32 сотки з літньою кухнею, гаражем, погребом і криницею; город тягнеться до прибережної смуги.",
+   weak:"Частка під забудову не підтверджена. 2,5 год від Києва.",
+   url:"prodam-budinok-32-sotki-zeml-v-korsun-shevchenkvskomu-IDVlmSQ.html",
+   ph:[L4,P4,L4,P4,L4,P4,L4,P4]},
+  {id:6, name:"Великий Букрин", place:"вул. Героїв Дніпра, 26в · Київщина", price:4000, area:19.21, lat:49.95697, lon:31.31226, km:122, min:136,
+   build:"cad", bChip:"19,21 сот під забудову · кадастр", bTxt:"19,21 сот — 02.01, кадастр 3222984002:02:022:0003.",
+   water:false, wChip:"Дніпро за 2 км", wTxt:"До Дніпра 2 км, своєї води немає.",
+   elev:"103–104 м; вище греблі — Канівська ГЕС не затоплює (Київську ГЕС не рахувала)", has:"",
+   pt:"за кадастром", zone:0, satM:738,
+   lead:"19 соток під забудову серед лісистих ярів над Канівським водосховищем; найдешевша у списку.",
+   weak:"Лише 19 сот і без своєї води. 2 год 16 хв від Києва.",
+   url:"prodazh-zemelno-dlyanki-ID108wiT.html",
+   ph:[[1100,733],L4,P4,[1100,733],[1100,733],[1100,733]]},
+  {id:2, name:"Стеблів", place:"Черкащина, над Россю", price:23000, area:30, lat:49.40583, lon:31.10201, km:160, min:170,
+   build:"unk", bChip:"≈15 сот під забудову · не підтверджено", bTxt:"≈15 сот 02.01 — за найближчою ділянкою в кадастрі, не підтверджено.",
+   water:true, wChip:"свій берег Росі", wTxt:"Власний берег Росі з гранітними скелями.",
+   elev:"≈119 м; берег ділянки — Стеблівське водосховище, вода ≈113 м (оцінка: ≈100 м нижче греблі + напір ≈13 м). Вище зони затоплення Канівської ГЕС; звичайні повені Росі не перевіряла", has:"Будинок 100 м², газ.",
+   pt:"точка продавця", zone:0, satM:746,
+   lead:"Будинок 100 м² з газом на 30 сотках і власний берег Росі з гранітними скелями.",
+   weak:"$23 000 — вище бюджету. Найдовша дорога: 2 год 50 хв. Частка під забудову не підтверджена. За 450 м гребля Стеблівської ГЕС (2,7 МВт): свій берег — це її водосховище. Біля греблі, за 450–500 м через воду, діюча ткацька фабрика концерну «Ярослав» (≈240 працівників).",
+   url:"steblv-prodam-dom-so-svoim-beregom-vihodom-k-vode-ID11kf9o.html",
+   ph:[[371,660],[371,658],[371,642],[371,658],[371,491],[371,660],[371,660],[371,660]]},
+  {id:11, name:"Синиця", place:"біля Богуслава, над Россю", price:10000, area:19.52, lat:49.57988, lon:30.67489, km:138, min:125,
+   build:"cad", bChip:"19,52 сот під забудову · кадастр", bTxt:"19,52 сот — 02.01, кадастр 3220687001:01:006:0049.",
+   water:true, wChip:"вихід до Росі", wTxt:"Вихід до Росі; ліс через дорогу.",
+   elev:"136–138 м — вище зони затоплення", has:"",
+   pt:"за кадастром", zone:0, satM:743,
+   lead:"19,5 сот під забудову з виходом до Росі, ліс через дорогу.",
+   weak:"Арсенал в/ч А0543: 4,6 км до вашої точки, ≈2,7 км до огорожі. Лише 19,5 сот.",
+   url:"prodam-zemelnu-dlyanku-20-sot-IDVMrPf.html",
+   ph:[[828,605],[828,618],[828,621],P4,[479,824]]},
+  {id:15, name:"Щербанівка, струмок", place:"біля Обухова, над Красною", price:16400, area:22, lat:50.09399, lon:30.73305, km:59, min:57,
+   build:"seller", bChip:"22 сот під забудову · зі слів продавця", bTxt:"22 сот під забудову — зі слів продавця; кадастрового номера в оголошенні немає.",
+   water:true, wChip:"струмок Красна біля ділянки", wTxt:"Ділянка «прям біля річки Красна» — на фото вузький живий струмок у заростях.",
+   elev:"≈105 м; вище греблі — Канівська ГЕС не затоплює (Київську ГЕС не рахувала)", has:"Два вагончики-бутовки з меблями.",
+   pt:"центр села, точного місця в оголошенні немає", zone:700, satM:1471,
+   lead:"22 сотки біля маленької річки Красної — на фото справжній вузький струмок; два вагончики, година від Києва.",
+   weak:"Трипільська ТЕС за ~5 км (у 2024 році зруйнована ракетами). Місце й папери не перевірені. Це інше оголошення, ніж №12.",
+   url:"prodam-uchastok-v-50-km-vd-kiva-IDYsmsc.html",
+   ph:[[828,1099],[828,1099],[828,1099],[828,1099],[828,1099]]},
+  {id:16, name:"Нещерів", place:"біля Обухова, Київщина", price:16400, area:20.93, lat:50.15280, lon:30.62167, km:49, min:42,
+   build:"cad", bChip:"20,93 сот під забудову · кадастр", bTxt:"20,93 сот — 02.01, кадастр 3223186201:01:006:0016.",
+   water:true, wChip:"струмок на межі ділянки", wTxt:"Струмок на межі ділянки — зі слів продавця; на супутнику його ховають дерева яру, на картах не позначений.",
+   elev:"≈103 м; вище греблі — Канівська ГЕС не затоплює (Київську ГЕС не рахувала)", has:"Цегляний літній будиночок ≈25 м², свердловина, кілька фруктових дерев.",
+   pt:"за кадастром", zone:0, satM:735,
+   lead:"20,9 сот під забудову на краю лісу в яру, струмок на межі, літній будиночок і свердловина; найближче до Києва — 42 хв.",
+   weak:"Трипільська ТЕС за 9 км. Друга зона пошуку (Обухівщина). Струмок лише зі слів продавця.",
+   url:"prodam-zemelnu-dlyanku-ID10mvRY.html",
+   ph:[[825,1100],[825,1100],[825,1100],[825,1100],[825,1100]]},
+  {id:17, name:"Мала Антонівка", place:"біля Узина, Київщина", price:7370, area:48.8, lat:49.85348, lon:30.35967, km:87, min:87,
+   build:"seller", bChip:"25 сот під забудову · зі слів продавця", bTxt:"25 сот під забудову + 23 сот ОСГ — зі слів продавця; кадастрові номери є в документах, в оголошенні їх немає.",
+   water:true, wChip:"город до річки", wTxt:"Город похило спускається до річки; продавець пише, що можна облаштувати свій ставок.",
+   elev:"≈177 м — вище зони затоплення", has:"Дерев'яна хата (2 кімнати й кухня), газ, криниця з насосом, оптичний інтернет по вулиці.",
+   pt:"центр села, точного місця в оголошенні немає", zone:800, satM:1478,
+   lead:"48,8 сот із хатою, газом і оптичним інтернетом; город спускається до річки.",
+   weak:"Аеродром Узин за ~9 км. Кадастрові номери треба попросити. Біля центру села — великий агрокомплекс.",
+   url:"slska-hata-z-zemelnoyu-dlyankoyu-pd-zabudovu-48-sotok-z-komunkatsyami-IDNqdFl.html",
+   ph:[[1100,825],[1100,825],[1100,825],[1100,825],[1100,825],[1100,825],[825,1100],[1100,825]]},
+  {id:18, name:"Лютарі", place:"біля Богуслава, Київщина", price:15300, area:20, lat:49.58105, lon:30.73492, km:148, min:140,
+   build:"unk", bChip:"забудова: лише з типу оголошення", bTxt:"Не перевірено: «житлова забудова» — лише з типу оголошення; кадастрового номера немає.",
+   water:true, wChip:"свій вихід до річки", wTxt:"Свій окремий вихід до річки (за супутником — імовірно Рось, а не струмок); ліс через дорогу.",
+   elev:"≈138 м — вище зони затоплення", has:"Пів будинку 30 м² + веранда: санвузол, газ, свердловина, оптоволокно.",
+   pt:"центр села, точного місця в оголошенні немає", zone:800, satM:1487,
+   lead:"20 сот із половиною будинку (санвузол, газ, оптоволокно), свій вихід до річки, ліс через дорогу.",
+   weak:"Арсенал в/ч А0543 за ~7 км. Призначення землі не підтверджене. 2 год 20 хв від Києва.",
+   url:"zemelna-dlyanka-z-budinkom-s-lyutar-IDYokCR.html",
+   ph:[[1100,619],[1100,825],[1100,825],[1100,825],[1100,825],[1100,825],[1100,825],[1100,825]]},
+  {id:19, name:"Троїцьке", place:"колишнє Довгалівське, біля Рокитного", price:4100, approx:true, area:32, lat:49.66336, lon:30.34613, km:109, min:92,
+   build:"seller", bChip:"частина під забудову · зі слів продавця", bTxt:"0,32 га поділені на частину під забудову й частину ОСГ — скільки саме під забудову, в оголошенні не сказано; кадастрового номера немає.",
+   water:true, wChip:"ділянка закінчується річкою", wTxt:"Ділянка закінчується річкою Черня; поруч ліс і озеро.",
+   elev:"≈149 м — вище зони затоплення", has:"ЛЕП і газопровід поруч.",
+   pt:"центр села, точного місця в оголошенні немає", zone:800, satM:1484,
+   lead:"32 сотки, що закінчуються річкою Черня; ціна ≈$4 100 (170 000 грн).",
+   weak:"Скільки під забудову — невідомо, може бути менше 10 сот. Низина з очеретом, можливо мокро. Далеко на захід від основного контуру.",
+   url:"zemelna-dlyanka-v-s-trotske-kivska-obl-0-32-ga-IDWy6OC.html",
+   ph:[[1100,619],[1100,619],[1100,619],[1100,619],[1100,619],[508,1099]]},
+  {id:20, name:"Стави", place:"Обухівський р-н, Київщина", price:3280, approx:true, area:25, lat:49.85091, lon:30.67425, km:80, min:90,
+   build:"seller", bChip:"25 сот під забудову · зі слів продавця", bTxt:"25 сот — для будівництва житлового будинку, зі слів продавця; на фото план 0,25 га без кадастрового номера.",
+   water:true, wChip:"свій берег Горохуватки", wTxt:"Вихід до водойми (річка Горохуватка); разом із берегом фактично 30 сот.",
+   elev:"≈168 м — вище зони затоплення", has:"ЛЕП поруч; газу в селі немає.",
+   pt:"центр села, точного місця в оголошенні немає", zone:800, satM:1479,
+   lead:"25 сот під забудову з виходом до Горохуватки — найдешевша у списку, ≈$3 300.",
+   weak:"Заросла чагарником, газу в селі немає, в оголошенні лише план без фото.",
+   url:"zemelna-dlyanka-ID10jtIJ.html",
+   ph:[[1100,825]]},
+  {id:21, name:"Шпендівка", place:"біля Кагарлика, Київщина", price:5000, area:41.3, lat:49.84424, lon:30.62510, km:86, min:94,
+   build:"cad", bChip:"25 сот під забудову · кадастр", bTxt:"25,03 сот — 02.01 (3222289001:01:321:0003) + 16,36 сот ОСГ (…:0004), разом 41,4 сот; в оголошенні написано 31 сотка.",
+   water:false, wChip:"ставки за 10 хв пішки", wTxt:"Своєї води немає: продавець пише, що до ставків 10 хв пішки; на мапі OSM безіменний струмок за ~230 м.",
+   elev:"≈176 м — вище зони затоплення", has:"Стара хата-мазанка 51 м² (у ній не жили), подвір'я з деревами.",
+   pt:"за кадастром", zone:0, satM:739,
+   lead:"41 сотка, з них 25 під забудову за кадастром, зі старою хатою — за $5 000, найдешевша на сторінці.",
+   weak:"Рівне поле навколо, своєї води немає. Площа в оголошенні (31 сот) не збігається з кадастром (41,4 сот).",
+   url:"prodayu-zemelnu-dlyanku-31-sotku-ta-hatinka-pd-zabudovu-ID11RG5r.html",
+   ph:[[1080,810],[1080,810],[1080,810],[1080,810],[1080,810],[1100,310]]},
+  {id:22, name:"Стави, новий будинок", place:"біля Кагарлика, над Горохуваткою", price:16400, area:29, lat:49.85091, lon:30.67425, km:80, min:90,
+   build:"unknown", bChip:"29 сот · призначення не вказане", bTxt:"Призначення землі й кадастрові номери в оголошенні не вказані; продавець пише, що документи на ділянку й хату в порядку.",
+   water:true, wChip:"річка Горохуватка в селі", wTxt:"Про воду продавець не пише; річка Горохуватка тече за ~200 м від центру села, а де саме ділянка — невідомо.",
+   elev:"≈168 м — вище зони затоплення", has:"Утеплений будинок із газоблоку після 2015 року, 67 м², 3 спальні й кухня-вітальня; душ і туалет у домі, свердловина, криниця, септик, погріб, теплиця, молодий сад; швидкісний інтернет.",
+   pt:"центр села, точного місця в оголошенні немає", zone:800, satM:1479,
+   lead:"Готовий до життя будинок після 2015 року на 29 сотках із садом, свердловиною й інтернетом, у тому ж селі, що й №20.",
+   weak:"Призначення землі не перевірене, точного місця немає. До магазину 6 км, газу немає (опалення грубою). Ціна ≈$16 400 у гривнях (681 тис. грн).",
+   url:"budinok-gotoviy-dlya-zhittya-kagarl-rayon-stavi-ID11RO52.html",
+   ph:[[824,1099],[824,1099],[1100,825],[825,1100],[825,1100],[824,1099],[499,1099]]}
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+const pad = n => String(n).padStart(2, "0");
+const num = (n, d = 0) => n.toLocaleString("uk-UA", {minimumFractionDigits:d, maximumFractionDigits:d});
+const hm = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+const wtxt = m => m < 1000 ? `${Math.round(m / 10) * 10} м` : `${num(m / 1000, 1)} км`;
+const kmTxt = d => d < 20 ? num(d, 1) : num(Math.round(d));
+function merc(lat, lon){
+  const n = 256 * 2 ** OV.z, r = lat * Math.PI / 180;
+  const x = (lon + 180) / 360 * n, y = (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n;
+  return [(x - OV.x0) / OV.w * 100, (y - OV.y0) / OV.h * 100];
+}
+function dist(a, b){
+  const t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lon - a.lon) * t;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLo / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+const byId = {};
+P.forEach((p, i) => {
+  byId[p.id] = p;
+  p.risk = RISK.map(r => ({name:r.name, d:dist(p, r)})).sort((a, b) => a.d - b.d);
+  p.coords = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+});
+const money = p => `${p.approx ? "≈ " : ""}$${num(p.price)}`;
+const areaTxt = p => `${p.area.toLocaleString("uk-UA", {maximumFractionDigits:2})} сот`;
+
+/* ---------- ідеальність: сім оцінок 0–10 і ваги ---------- */
+const CRIT = [
+  {k:"beauty", name:"краса", full:"Краса навколо", w:8, hint:"моя оцінка за фото й супутником"},
+  {k:"water", name:"вода", full:"Вихід до води", w:8, hint:"свій берег — 9–10, струмок на ділянці — 8, вода поруч — 4–5, далеко — 1"},
+  {k:"safe", name:"безпека", full:"Далі від ризикових об'єктів", w:8, hint:"до найближчого об'єкта: 3 км — 0, від 30 км — 10"},
+  {k:"build", name:"забудова", full:"Забудова й документи", w:6, hint:"кадастр — 10 (8, якщо під забудову менш як 12 сот), витяг чи ймовірний збіг — 8, зі слів продавця — 5–6, не перевірено — 2–3,5"},
+  {k:"drive", name:"доїзд", full:"Доїзд із Києва", w:4, hint:"до 1 години — 10, 3 години — 0"},
+  {k:"price", name:"ціна", full:"Ціна", w:4, hint:"$5 000 — 10, $20 000 — 5, $26 000 — 0"},
+  {k:"area", name:"площа", full:"Площа", w:2, hint:"15 сот — 4, від 50 сот — 10"}
+];
+// id: [краса, вода, забудова й документи, чому така краса]
+const S = {
+  9:[7, 9, 2, "ставок і сосновий ліс, саме село серед полів"],
+  7:[6, 4, 8, "зелена ділянка з деревами, пагорби"],
+  1:[8, 8, 5, "струмок, стара садиба, пагорби біля Богуслава"],
+  4:[6, 4, 8, "ліс поруч і долина Росі; на фото лише документи"],
+  10:[6, 9, 10, "плесо ставка, навколо рівні поля"],
+  3:[6, 5, 8, "великий ставок через дорогу, звичайне село"],
+  14:[8, 5, 2, "озеро й ліс одразу за ділянкою"],
+  12:[6, 9, 6, "долина Красної; ТЕС за 5 км"],
+  13:[6, 8, 3, "струмок і ліс у кінці, сама ділянка — вузька смуга між городами"],
+  8:[7, 7, 3.5, "поле, що спускається до лісистих пагорбів"],
+  6:[9, 1, 10, "лісисті яри й краєвид на водосховище"],
+  2:[10, 10, 3.5, "гранітний каньйон Росі"],
+  11:[8, 10, 10, "закрут Росі й ліс"],
+  15:[8, 8, 5, "вузький живий струмок у заростях, ліс"],
+  16:[8, 7, 10, "край лісу в яру"],
+  17:[6, 8, 6, "широка долина з річкою, сад; агрокомплекс неподалік"],
+  18:[8, 9, 3, "ліс через дорогу, долина з річкою"],
+  19:[5, 8, 4, "заплава Черні з очеретом"],
+  20:[5, 9, 6, "долина Горохуватки; ділянка заросла"],
+  21:[4, 4, 10, "рівне поле, стара хата з деревами"],
+  22:[5, 6, 4, "сад і город, долина Горохуватки неподалік"]
+};
+const clamp = x => Math.max(0, Math.min(10, x));
+const num1 = v => v.toLocaleString("uk-UA", {maximumFractionDigits:1});
+P.forEach(p => {
+  const [kS, wS, bS, kN] = S[p.id], near = p.risk[0];
+  p.s = {
+    beauty:kS, water:wS, build:bS,
+    safe:clamp((near.d - 3) / 27 * 10),
+    drive:clamp((180 - p.min) / 120 * 10),
+    price:p.price <= 20000 ? clamp(10 - 5 * (p.price - 5000) / 15000) : clamp(5 - 5 * (p.price - 20000) / 6000),
+    area:clamp(4 + (p.area - 15) / 35 * 6)
+  };
+  p.why = {beauty:kN, water:p.wChip, build:p.bChip, safe:`${near.name} — ${kmTxt(near.d)} км`,
+           drive:`${hm(p.min)} від Києва`, price:money(p), area:areaTxt(p)};
+});
+const DEF = Object.fromEntries(CRIT.map(c => [c.k, c.w]));
+let W = {...DEF};
+try {
+  const saved = JSON.parse(localStorage.getItem("dil-weights-v1") || "null");
+  if (saved) CRIT.forEach(c => { const v = +saved[c.k]; if (v >= 0 && v <= 10) W[c.k] = v; });
+} catch (e) {}
+const wSum = () => CRIT.reduce((a, c) => a + W[c.k], 0);
+function rescore(){
+  const sum = wSum();
+  P.forEach(p => {
+    p.score = sum ? CRIT.reduce((a, c) => a + W[c.k] * p.s[c.k], 0) / sum * 10
+                  : CRIT.reduce((a, c) => a + p.s[c.k], 0) / CRIT.length * 10;
+  });
+  [...P].sort((a, b) => b.score - a.score).forEach((p, i) => { p.pos = i + 1; });
+}
+rescore();
+
+/* ---------- ваші оцінки: кошики ---------- */
+const TIERS = [
+  {k:"ideal", name:"ідеальні"}, {k:"good", name:"гарні"}, {k:"ok", name:"норм"},
+  {k:"meh", name:"неоч"}, {k:"minus", name:"мінус"}
+];
+const TIER_K = new Set(TIERS.map(t => t.k));
+const PICK = {};
+const BASE_PICK = {1:"ideal",6:"good",7:"good",8:"good",10:"good",13:"good",19:"good",2:"ok",3:"ok",9:"ok",20:"ok",4:"meh",12:"meh",14:"meh",15:"meh",16:"meh",17:"meh",21:"meh",22:"meh",11:"minus",18:"minus"};
+try {
+  const s = JSON.parse(localStorage.getItem("dil-picks-v1") || "null") || BASE_PICK;
+  if (s) P.forEach(p => { if (TIER_K.has(s[p.id])) PICK[p.id] = s[p.id]; });
+} catch (e) {}
+const saveLocal = () => { try { localStorage.setItem("dil-picks-v1", JSON.stringify(PICK)); } catch (e) {} };
+const tierOf = p => PICK[p.id] || "";
+
+function ring(p, kind){
+  const w = kind === "sat" ? p.satM : CTX_M, pct = p.zone ? p.zone / w * 100 : 0;
+  const c = kind === "ctx" ? " ctx" : "";
+  return pct >= 6 ? `<span class="ring zone${c}" style="width:${pct.toFixed(1)}%"></span>` : `<span class="ring pin${c}"></span>`;
+}
+function cardHtml(p){
+  const near = p.risk[0], rc = near.d < 6 ? " bad" : near.d < 15 ? " warn" : "";
+  const bc = p.build === "cad" ? " ok" : p.build === "unk" ? "" : " warn";
+  const n = p.ph.length, lazy = p.pos > 1 ? ' loading="lazy"' : "";
+  const crit = CRIT.map(c => `<li title="${c.full}: ${p.why[c.k]}"><span>${c.name}</span><span class="cv">${num1(p.s[c.k])}</span><span class="bar"><i style="width:${Math.round(p.s[c.k] * 10)}%"></i></span></li>`).join("");
+  const photos = p.ph.map((s, i) => `<button type="button" class="ph" data-i="${i}" aria-label="Фото ${i + 1} з ${n}: ${p.name}. Відкрити більшим"><img src="img/p${pad(p.id)}-${i + 1}.jpg" width="${s[0]}" height="${s[1]}" alt=""${lazy} decoding="async"></button>`).join("");
+  const risks = p.risk.map(r => `${r.name} — ${kmTxt(r.d)} км`).join(" · ");
+  const rate = TIERS.map(t => `<button type="button" class="tb" data-tier="${t.k}" aria-pressed="false"${t.k === "minus" ? ' title="Прибрати з можливих"' : ""}>${t.name}</button>`).join("");
+  return `
+  <header class="card-h">
+    <div class="num" aria-hidden="true">${p.id}</div>
+    <div><h2>№${p.id} ${p.name}</h2><p class="sub">${p.place}</p></div>
+    <div class="price"><b>${money(p)}</b><span>${areaTxt(p)} · $${num(Math.round(p.price / p.area))}/сот</span></div>
+  </header>
+  <div class="rate" role="group" aria-label="Ваша оцінка ділянки №${p.id}"><span>Ваша оцінка:</span>${rate}</div>
+  <div class="score">
+    <div class="tot"><b>${Math.round(p.score)}</b><span>зі 100<br><em class="pos">місце ${p.pos} з ${P.length}</em></span></div>
+    <ul class="crit" aria-label="Оцінки від 0 до 10">${crit}</ul>
+  </div>
+  <ul class="chips">
+    <li class="chip">${hm(p.min)} від Києва · ${p.km} км</li>
+    <li class="chip${bc}">${p.bChip}</li>
+    <li class="chip">${p.wChip}</li>
+    <li class="chip${rc}">${near.name} — ${kmTxt(near.d)} км</li>
+  </ul>
+  <p class="lead">${p.lead}</p>
+  <div class="gal">
+    <div class="strip" tabindex="0" role="group" aria-label="Фото з оголошення: ${n}. Гортайте стрілками">${photos}</div>
+    <button type="button" class="gnav prev" data-d="-1" aria-label="Попереднє фото">‹</button>
+    <button type="button" class="gnav next" data-d="1" aria-label="Наступне фото">›</button>
+  </div>
+  <div class="maps">
+    <button type="button" class="mapt sat" data-k="sat" aria-label="Супутниковий знімок: ${p.name}. Відкрити більшим"><img src="img/p${pad(p.id)}-sat.jpg" width="960" height="720" alt=""${lazy} decoding="async">${ring(p, "sat")}<span class="cap">Супутник · кадр ${wtxt(p.satM)}</span></button>
+    <button type="button" class="mapt ctx" data-k="ctx" aria-label="Мапа околиць: ${p.name}. Відкрити більшою"><img src="img/p${pad(p.id)}-ctx.jpg" width="960" height="720" alt=""${lazy} decoding="async">${ring(p, "ctx")}<span class="cap">Околиці · кадр 6 км</span></button>
+  </div>
+  <p class="credit">${n} фото з оголошення · супутник Esri World Imagery · мапа © OpenStreetMap contributors</p>
+  <dl class="facts">
+    <dt>Під забудову</dt><dd>${p.bTxt}</dd>
+    <dt>Вода</dt><dd>${p.wTxt}</dd>
+    ${p.has ? `<dt>Є на ділянці</dt><dd>${p.has}</dd>` : ""}
+    <dt>Висота</dt><dd>${p.elev}.</dd>
+    <dt>Ризикові об'єкти</dt><dd>${risks}.</dd>
+    <dt>Точка</dt><dd><span class="mono coords">${p.coords}</span> — ${p.pt}.</dd>
+  </dl>
+  <p class="weak"><b>Слабке місце.</b> ${p.weak}</p>
+  <div class="acts">
+    <a class="btn primary" href="${OLX}${p.url}" target="_blank" rel="noopener noreferrer">Оголошення на OLX</a>
+    <a class="btn" href="https://www.google.com/maps?q=${p.lat},${p.lon}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+    <button type="button" class="btn copy">Скопіювати координати</button>
+    <button type="button" class="btn onmap">Показати на мапі</button>
+  </div>`;
+}
+
+/* ---------- картки ---------- */
+const cards = $("#cards"), els = {};
+cards.textContent = "";
+P.forEach(p => {
+  const a = document.createElement("article");
+  a.className = "card"; a.id = `p${p.id}`; a.dataset.id = p.id;
+  a.innerHTML = cardHtml(p);
+  cards.appendChild(a); els[p.id] = a;
+});
+const empty = document.createElement("p");
+empty.className = "empty"; empty.hidden = true;
+empty.textContent = "Тут нічого не лишилось — зніміть фільтр або поверніть прибрані ділянки.";
+cards.appendChild(empty);
+const goneH = document.createElement("p");
+goneH.className = "gone-h"; goneH.hidden = true;
+cards.appendChild(goneH);
+
+function slide(strip, d){
+  const s = [...strip.children], x = strip.scrollLeft;
+  const t = d > 0 ? s.find(el => el.offsetLeft > x + 4) : s.reverse().find(el => el.offsetLeft < x - 4);
+  if (t) strip.scrollTo({left:t.offsetLeft, behavior:"smooth"});
+}
+function note(btn, text){
+  if (!btn.dataset.t) btn.dataset.t = btn.textContent;
+  btn.textContent = text;
+  clearTimeout(btn._tm);
+  btn._tm = setTimeout(() => { btn.textContent = btn.dataset.t; }, 1800);
+}
+async function copy(btn, p){
+  try { await navigator.clipboard.writeText(p.coords); note(btn, "Скопійовано"); }
+  catch (e) {
+    const el = $(".coords", els[p.id]), r = document.createRange(), s = getSelection();
+    r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r);
+    note(btn, "Виділено — Ctrl+C");
+  }
+}
+cards.addEventListener("click", e => {
+  const c = e.target.closest(".card"); if (!c) return;
+  const p = byId[c.dataset.id];
+  const tb = e.target.closest(".tb"); if (tb) return setPick(p.id, tierOf(p) === tb.dataset.tier ? "" : tb.dataset.tier);
+  const ph = e.target.closest(".ph"); if (ph) return openLb(p, +ph.dataset.i, ph);
+  const mt = e.target.closest(".mapt"); if (mt) return openLb(p, p.ph.length + (mt.dataset.k === "ctx" ? 1 : 0), mt);
+  const nav = e.target.closest(".gnav"); if (nav) return slide($(".strip", c), +nav.dataset.d);
+  const cp = e.target.closest(".copy"); if (cp) return copy(cp, p);
+  if (e.target.closest(".onmap")) showOnMap(p.id);
+});
+cards.addEventListener("keydown", e => {
+  if (!e.target.classList || !e.target.classList.contains("strip")) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); slide(e.target, 1); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); slide(e.target, -1); }
+});
+
+/* ---------- оглядова мапа ---------- */
+const sc = $("#mapScroll"), inner = $("#mapInner"), box = $("#mapbox"), zIn = $("#zIn"), zOut = $("#zOut"), mk = {};
+RISK.forEach(r => {
+  const [x, y] = merc(r.lat, r.lon), d = document.createElement("div");
+  d.className = "rk" + (r.left ? " left" : ""); d.style.left = x + "%"; d.style.top = y + "%";
+  d.innerHTML = `<i></i><span>${r.name}</span>`;
+  inner.appendChild(d);
+});
+P.forEach(p => {
+  const [x, y] = merc(p.lat, p.lon), b = document.createElement("button");
+  b.type = "button"; b.className = "mk"; b.style.left = x + "%"; b.style.top = y + "%";
+  b.textContent = p.id; b.title = `№${p.id} ${p.name} — ${money(p)}, ${areaTxt(p)}`;
+  b.setAttribute("aria-label", `№${p.id} ${p.name}: перейти до картки`);
+  b.addEventListener("click", () => goCard(p.id));
+  inner.appendChild(b); mk[p.id] = b;
+  els[p.id].addEventListener("mouseenter", () => b.classList.add("hot"));
+  els[p.id].addEventListener("mouseleave", () => b.classList.remove("hot"));
+});
+const zooms = [1, 1.6, 2.4, 3.4]; let zi = 0;
+function baseW(){
+  const mh = parseFloat(getComputedStyle(sc).maxHeight) || 600;
+  return Math.max(200, Math.floor(Math.min(sc.clientWidth, mh * OV.w / OV.h)));
+}
+function applyZoom(keep){
+  const fx = (sc.scrollLeft + sc.clientWidth / 2) / (inner.offsetWidth || 1), fy = (sc.scrollTop + sc.clientHeight / 2) / (inner.offsetHeight || 1);
+  inner.style.width = "100%";
+  inner.style.width = Math.round(baseW() * zooms[zi]) + "px";
+  if (keep) { sc.scrollLeft = fx * inner.offsetWidth - sc.clientWidth / 2; sc.scrollTop = fy * inner.offsetHeight - sc.clientHeight / 2; }
+  zOut.disabled = zi === 0; zIn.disabled = zi === zooms.length - 1;
+}
+zIn.addEventListener("click", () => { zi = Math.min(zooms.length - 1, zi + 1); applyZoom(true); });
+zOut.addEventListener("click", () => { zi = Math.max(0, zi - 1); applyZoom(true); });
+$("#riskT").addEventListener("click", e => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", on); box.classList.toggle("norisk", !on);
+});
+let drag = null;
+sc.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest(".mk")) return;
+  drag = {x:e.clientX, y:e.clientY, l:sc.scrollLeft, t:sc.scrollTop};
+  sc.setPointerCapture(e.pointerId); sc.classList.add("dragging");
+});
+sc.addEventListener("pointermove", e => {
+  if (!drag) return;
+  sc.scrollLeft = drag.l - (e.clientX - drag.x); sc.scrollTop = drag.t - (e.clientY - drag.y);
+});
+["pointerup", "pointercancel"].forEach(t => sc.addEventListener(t, () => { drag = null; sc.classList.remove("dragging"); }));
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { applyZoom(false); fitLb(); }, 120); });
+applyZoom(false);
+
+function goCard(id){
+  const c = els[id]; if (c.hidden) return;
+  c.scrollIntoView({behavior:"smooth", block:"start"});
+  c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1600);
+}
+function showOnMap(id){
+  const m = mk[id];
+  if (box.getBoundingClientRect().top < 0 || box.getBoundingClientRect().bottom > window.innerHeight) box.scrollIntoView({behavior:"smooth", block:"start"});
+  sc.scrollTo({left:m.offsetLeft - sc.clientWidth / 2, top:m.offsetTop - sc.clientHeight / 2, behavior:"smooth"});
+  m.classList.remove("pulse"); void m.offsetWidth; m.classList.add("pulse");
+}
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    Object.values(mk).forEach(b => b.classList.remove("act"));
+    mk[e.target.dataset.id].classList.add("act");
+  }), {rootMargin:"-30% 0px -60% 0px"});
+  P.forEach(p => io.observe(els[p.id]));
+}
+
+/* ---------- порядок і фільтри ---------- */
+const sorters = {
+  ideal:(a, b) => b.score - a.score, price:(a, b) => a.price - b.price, drive:(a, b) => a.min - b.min,
+  area:(a, b) => b.area - a.area, risk:(a, b) => b.risk[0].d - a.risk[0].d
+};
+const tRank = {ideal:0, good:1, ok:2, meh:3, "":4, minus:5};
+sorters.mine = (a, b) => tRank[tierOf(a)] - tRank[tierOf(b)] || b.score - a.score;
+const isGone = p => tierOf(p) === "minus";
+const tests = {cad:p => p.build === "cad", near:p => p.min <= 95, water:p => p.water};
+let sortKey = "ideal"; const on = new Set();
+function refresh(){
+  let shown = 0, goneShown = 0;
+  const list = [...P].sort(sorters[sortKey]);
+  // спершу можливі, потім порожній стан і заголовок, далі згорнуті прибрані
+  [...list.filter(p => !isGone(p)), null, ...list.filter(isGone)].forEach(p => {
+    if (!p) { cards.appendChild(empty); cards.appendChild(goneH); return; }
+    const ok = [...on].every(k => tests[k](p));
+    els[p.id].hidden = !ok; mk[p.id].classList.toggle("off", !ok);
+    cards.appendChild(els[p.id]);
+    if (ok) isGone(p) ? goneShown++ : shown++;
+  });
+  const removed = P.filter(isGone).length;
+  empty.hidden = shown > 0;
+  goneH.hidden = goneShown === 0;
+  goneH.textContent = `Прибрані з можливих: ${goneShown}. Щоб повернути ділянку, оберіть їй іншу оцінку або натисніть «мінус» ще раз.`;
+  $("#count").textContent = `показано ${shown} з ${P.length}` + (removed ? ` · прибрано ${removed}` : "");
+}
+document.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => {
+  sortKey = b.dataset.sort;
+  document.querySelectorAll("[data-sort]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  refresh();
+}));
+document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => {
+  const k = b.dataset.f; on.has(k) ? on.delete(k) : on.add(k);
+  b.setAttribute("aria-pressed", on.has(k)); refresh();
+}));
+const wgrid = $("#wgrid");
+wgrid.innerHTML = CRIT.map(c => `<label class="wrow"><b>${c.full}</b><output id="wo-${c.k}"></output><input type="range" min="0" max="10" step="1" value="${W[c.k]}" data-w="${c.k}"><small>${c.hint}</small></label>`).join("");
+function paintScores(){
+  const sum = wSum();
+  P.forEach(p => {
+    $(".tot b", els[p.id]).textContent = Math.round(p.score);
+    $(".pos", els[p.id]).textContent = `місце ${p.pos} з ${P.length}`;
+    mk[p.id].title = `№${p.id} ${p.name} — ${Math.round(p.score)} зі 100, ${money(p)}, ${areaTxt(p)}`;
+  });
+  CRIT.forEach(c => {
+    $(`#wo-${c.k}`).textContent = `вага ${W[c.k]} · ${sum ? Math.round(W[c.k] / sum * 100) : Math.round(100 / CRIT.length)} %`;
+    $(`[data-w="${c.k}"]`).value = W[c.k];
+  });
+}
+function reweigh(){
+  try { localStorage.setItem("dil-weights-v1", JSON.stringify(W)); } catch (e) {}
+  rescore(); paintScores(); renderBoard(); refresh();
+}
+wgrid.addEventListener("input", e => { const k = e.target.dataset.w; if (k) { W[k] = +e.target.value; reweigh(); } });
+$("#wReset").addEventListener("click", () => { W = {...DEF}; reweigh(); });
+
+/* ---------- ваш розбір: дошка з кошиками, прибирання, збереження ---------- */
+const zonesEl = $("#zones"), toastEl = $("#toast"), noteEl = $("#saveNote"), boardEl = $("#board");
+const ZONES = [{k:"", name:"ще не розібрані"}, ...TIERS];
+const NOTES = {
+  local:"Кошики розкладено станом на 14 грудня. Якщо перекласти ділянки, зміни збережуться лише в цьому браузері.",
+  db:"Розбір зберігається разом зі сторінкою: його видно з інших пристроїв, і я можу прочитати його з чату.",
+  wait:"Збережений розбір ще завантажується — поки що показую те, що є в цьому браузері.",
+  fail:"Останню зміну не вдалося зберегти разом зі сторінкою — вона лишилась у цьому браузері."
+};
+const setNote = k => { noteEl.textContent = NOTES[k] || ""; };
+function renderBoard(){
+  const act = document.activeElement, fid = act && act.classList && act.classList.contains("tile") ? act.dataset.id : null;
+  zonesEl.innerHTML = ZONES.map(z => {
+    const a = P.filter(p => tierOf(p) === z.k).sort(sorters.ideal);
+    const tiles = a.map(p => `<div class="tile" tabindex="0" role="button" data-id="${p.id}" title="Перетягніть у кошик або натисніть, щоб перейти до картки" aria-label="№${p.id} ${p.name}: перейти до картки. Клавіші 1–5 — оцінка, 0 — зняти оцінку"><img src="img/p${pad(p.id)}-t.jpg" width="40" height="40" alt="" draggable="false" decoding="async"><div><b>№${p.id} ${p.name}</b><span>${money(p)} · ${areaTxt(p)} · ${Math.round(p.score)} б.</span></div></div>`).join("");
+    return `<section class="bucket" data-tier="${z.k}" aria-label="Кошик «${z.name}»: ${a.length}"><h2>${z.name}<small>${a.length}</small></h2><div class="tiles">${tiles}</div></section>`;
+  }).join("");
+  if (fid) { const t = zonesEl.querySelector(`.tile[data-id="${fid}"]`); if (t) t.focus({preventScroll:true}); }
+}
+function paintPicks(){
+  P.forEach(p => {
+    const t = tierOf(p), c = els[p.id];
+    c.classList.toggle("gone", t === "minus");
+    c.querySelectorAll(".tb").forEach(b => b.setAttribute("aria-pressed", b.dataset.tier === t));
+    mk[p.id].classList.toggle("gone", t === "minus");
+  });
+  renderBoard();
+}
+let toastT, toastId = null, toastPrev = "";
+function setPick(id, tier){
+  const prev = PICK[id] || "";
+  if (!byId[id] || prev === tier || (tier && !TIER_K.has(tier))) return;
+  if (tier) PICK[id] = tier; else delete PICK[id];
+  saveLocal(); push(id); paintPicks(); refresh();
+  if (tier === "minus") {
+    toastId = id; toastPrev = prev;
+    $("#toastT").textContent = `№${id} ${byId[id].name} прибрано з можливих`;
+    toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 7000);
+  } else if (toastId === id) toastEl.hidden = true;
+}
+$("#toastU").addEventListener("click", () => { toastEl.hidden = true; if (toastId != null) setPick(toastId, toastPrev); });
+
+/* Перетягування на pointer-подіях: плитка їде за курсором, кошик під ним підсвічується.
+   На дотик перетягування вимкнене (щоб сторінка гортнулась) — там працюють кнопки в картках. */
+let td = null, skipClick = false;
+const clearOver = keep => zonesEl.querySelectorAll(".over").forEach(el => { if (el !== keep) el.classList.remove("over"); });
+zonesEl.addEventListener("click", e => {
+  if (skipClick) { skipClick = false; return; }
+  const t = e.target.closest(".tile"); if (t) goCard(+t.dataset.id);
+});
+zonesEl.addEventListener("keydown", e => {
+  const t = e.target.closest(".tile"); if (!t || e.ctrlKey || e.metaKey || e.altKey) return;
+  const id = +t.dataset.id;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goCard(id); }
+  else if (e.key >= "1" && e.key <= "5") { e.preventDefault(); setPick(id, TIERS[+e.key - 1].k); }
+  else if (e.key === "0") { e.preventDefault(); setPick(id, ""); }
+});
+zonesEl.addEventListener("pointerdown", e => {
+  const t = e.target.closest(".tile"); if (!t || e.button !== 0 || e.pointerType === "touch") return;
+  td = {id:+t.dataset.id, el:t, x:e.clientX, y:e.clientY, pid:e.pointerId, on:false, ghost:null, dx:0, dy:0};
+});
+window.addEventListener("pointermove", e => {
+  if (!td || e.pointerId !== td.pid) return;
+  if (!td.on) {
+    if (Math.hypot(e.clientX - td.x, e.clientY - td.y) < 6) return;
+    const r = td.el.getBoundingClientRect(), g = td.el.cloneNode(true);
+    td.on = true; td.dx = td.x - r.left; td.dy = td.y - r.top;
+    g.className = "tile ghost"; g.removeAttribute("tabindex"); g.removeAttribute("title"); g.setAttribute("aria-hidden", "true");
+    g.style.width = r.width + "px";
+    document.body.appendChild(g); td.ghost = g;
+    td.el.classList.add("drag"); document.documentElement.classList.add("tdrag");
+    try { td.el.setPointerCapture(td.pid); } catch (err) {}
+  }
+  td.ghost.style.transform = `translate(${Math.round(e.clientX - td.dx)}px,${Math.round(e.clientY - td.dy)}px)`;
+  const under = document.elementFromPoint(e.clientX, e.clientY), z = under && under.closest ? under.closest(".bucket") : null;
+  clearOver(z); if (z) z.classList.add("over");
+});
+function endDrag(e, cancel){
+  if (!td || e.pointerId !== td.pid) return;
+  const d = td; td = null;
+  if (!d.on) return;
+  const z = zonesEl.querySelector(".bucket.over");
+  d.ghost.remove(); d.el.classList.remove("drag"); document.documentElement.classList.remove("tdrag"); clearOver();
+  skipClick = true; setTimeout(() => { skipClick = false; }, 60);
+  if (!cancel && z) setPick(d.id, z.dataset.tier);
+}
+window.addEventListener("pointerup", e => endDrag(e, false));
+window.addEventListener("pointercancel", e => endDrag(e, true));
+
+function picksText(){
+  const line = z => {
+    const a = P.filter(p => tierOf(p) === z.k).sort(sorters.ideal).map(p => `№${p.id} ${p.name}`);
+    return `${z.name}: ${a.length ? a.join(", ") : "—"}`;
+  };
+  return ["Мій розбір ділянок", ...TIERS.map(line), line(ZONES[0])].join("\n");
+}
+$("#copyPicks").addEventListener("click", async e => {
+  const btn = e.currentTarget, ta = $("#picksTxt"), txt = picksText();
+  try { await navigator.clipboard.writeText(txt); ta.hidden = true; note(btn, "Скопійовано"); }
+  catch (err) { ta.value = txt; ta.hidden = false; ta.focus(); ta.select(); note(btn, "Виділено — Ctrl+C"); }
+});
+try { if (localStorage.getItem("dil-board-open") === "0") boardEl.open = false; } catch (e) {}
+boardEl.addEventListener("toggle", () => { try { localStorage.setItem("dil-board-open", boardEl.open ? "1" : "0"); } catch (e) {} });
+
+/* Збереження разом зі сторінкою (db): один документ picks/p<номер> на ділянку.
+   Без db сторінка працює так само, розбір лишається в браузері. */
+let db = null, dbLive = false, dbFailed = false, waitT;
+const pending = new Set(), busy = {}, chain = {};
+function push(id){
+  if (!db) { pending.add(id); return; }
+  const t = PICK[id] || "", ref = db.doc("picks/p" + id);
+  busy[id] = (busy[id] || 0) + 1;
+  chain[id] = (chain[id] || Promise.resolve())
+    .then(() => t ? ref.set({id, name:byId[id].name, tier:t}) : ref.delete())
+    .then(() => { dbFailed = false; if (dbLive) setNote("db"); }, () => { dbFailed = true; setNote("fail"); })
+    .then(() => { busy[id]--; });
+}
+function fromDb(snap){
+  const live = !snap.metadata || snap.metadata.fromCache === false, seen = {};
+  snap.docs.forEach(d => {
+    const v = d.data() || {}, id = +String(d.id).replace(/^p/, "");
+    if (byId[id] && TIER_K.has(v.tier)) seen[id] = v.tier;
+  });
+  let changed = false;
+  P.forEach(p => {
+    if (busy[p.id]) return;
+    const cur = tierOf(p), nx = seen[p.id] || (live ? "" : cur);
+    if (nx !== cur) { if (nx) PICK[p.id] = nx; else delete PICK[p.id]; changed = true; }
+  });
+  if (live) { dbLive = true; clearTimeout(waitT); if (!dbFailed) setNote("db"); }
+  if (changed) { saveLocal(); paintPicks(); refresh(); }
+}
+async function initDb(){
+  let api = null;
+  waitT = setTimeout(() => { if (!dbLive) setNote(db ? "wait" : "local"); }, 10000);
+  try { api = await window.claude.use("db"); } catch (e) {}
+  if (!api) { clearTimeout(waitT); setNote("local"); return; }
+  db = api; pending.forEach(push); pending.clear();
+  try {
+    db.collection("picks").onSnapshot(fromDb, () => { clearTimeout(waitT); db = null; dbLive = false; setNote("local"); });
+  } catch (e) { clearTimeout(waitT); db = null; setNote("local"); }
+}
+const hasRuntime = () => !!(window.claude && typeof window.claude.use === "function");
+
+paintScores();
+paintPicks();
+refresh();
+if (hasRuntime()) initDb();
+else window.addEventListener("load", () => { if (hasRuntime()) initDb(); else setNote("local"); });
+
+/* ---------- перегляд зображень ---------- */
+const lb = $("#lb"), lbImg = $("#lbImg"), lbCap = $("#lbCap"), lbRing = $("#lbRing");
+let L = null;
+function items(p){
+  const n = p.ph.length, t = `№${p.id} ${p.name}`;
+  const a = p.ph.map((s, i) => ({src:`img/p${pad(p.id)}-${i + 1}.jpg`, w:s[0], h:s[1], cap:`${t} · фото ${i + 1} з ${n}`, ring:""}));
+  a.push({src:`img/p${pad(p.id)}-sat.jpg`, w:960, h:720, cap:`${t} · супутник, кадр ≈${wtxt(p.satM)} завширшки · точка: ${p.pt} · Esri World Imagery`, ring:ring(p, "sat")});
+  a.push({src:`img/p${pad(p.id)}-ctx.jpg`, w:960, h:720, cap:`${t} · околиці, кадр ≈6 км завширшки · © OpenStreetMap contributors`, ring:ring(p, "ctx")});
+  return a;
+}
+function fitLb(){
+  if (!L) return;
+  const it = L.items[L.i], wide = window.innerWidth > 700;
+  const aw = Math.max(200, window.innerWidth - (wide ? 150 : 20)), ah = Math.max(200, window.innerHeight - 120);
+  const k = Math.min(aw / it.w, ah / it.h, 2.4);
+  lbImg.style.width = Math.round(it.w * k) + "px"; lbImg.style.height = Math.round(it.h * k) + "px";
+}
+function showLb(){
+  const it = L.items[L.i];
+  lbImg.src = it.src; lbImg.alt = it.cap; lbRing.innerHTML = it.ring; lbCap.textContent = it.cap; fitLb();
+}
+function openLb(p, i, opener){
+  L = {items:items(p), i, opener};
+  lb.hidden = false; document.documentElement.style.overflow = "hidden"; showLb(); $("#lbX").focus();
+}
+function closeLb(){
+  if (!L) return;
+  lb.hidden = true; document.documentElement.style.overflow = ""; lbImg.removeAttribute("src");
+  const o = L.opener; L = null; if (o) o.focus({preventScroll:true});
+}
+function stepLb(d){ if (!L) return; L.i = (L.i + d + L.items.length) % L.items.length; showLb(); }
+$("#lbX").addEventListener("click", closeLb);
+$("#lbPrev").addEventListener("click", () => stepLb(-1));
+$("#lbNext").addEventListener("click", () => stepLb(1));
+lb.addEventListener("click", e => { if (e.target === lb || e.target.tagName === "FIGURE") closeLb(); });
+document.addEventListener("keydown", e => {
+  if (!L) return;
+  if (e.key === "Escape") closeLb();
+  else if (e.key === "ArrowRight") { e.preventDefault(); stepLb(1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); stepLb(-1); }
+});
+})();
+</script>
+</body>
+</html>
